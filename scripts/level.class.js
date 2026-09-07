@@ -1,4 +1,3 @@
-import { ImageHub } from "./image.hub.js";
 import { Golem } from "./Golem.class.js";
 
 /**

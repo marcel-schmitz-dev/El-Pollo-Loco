@@ -1,13 +1,10 @@
 import { Character } from "./character.class.js";
-import { Level } from "./level.class.js";
 import { Keyboard } from "./keyboard.class.js";
 import { level1 } from "../levels/level1.js";
 import { Ghost } from "./Ghost.class.js";
 import { StartScreen } from "./start-screen.class.js";
 import { CollisionManager } from "./collision-manager.class.js";
-import { ImageHub } from "./image.hub.js";
 import { StatusBar } from "./status-bar.class.js";
-import { AudioHub } from "./audio.hub.js";
 import { CrystalProjectile } from "./crystal-projectile.class.js";
 
 /**
@@ -18,6 +15,7 @@ export class World {
     level = level1;
     hpLoadedImages = [];
     bossHpLoadedImages = [];
+
     get audioHub() {
         return window.audioHub;
     }
@@ -52,15 +50,9 @@ export class World {
         this.canvas = canvas;
         this.ctx = canvas.getContext("2d");
         this.keyboard = keyboard;
-
         this.initLevelEntities();
         this.initGameSystems();
-
-        // Menü-Listener über die Keyboard-Klasse initialisieren
-        this.keyboard.initMenuListeners(this.canvas, this.startScreen, () => {
-            this.startGameSession();
-        });
-
+        this.initMenuListeners();
         this.run();
         this.draw();
     }
@@ -83,6 +75,15 @@ export class World {
         this.collisionManager = new CollisionManager(this);
         this.enemies.forEach((enemy) => {
             if (enemy instanceof Ghost) enemy.world = this;
+        });
+    }
+
+    /**
+     * Initializes menu keyboard listeners.
+     */
+    initMenuListeners() {
+        this.keyboard.initMenuListeners(this.canvas, this.startScreen, () => {
+            this.startGameSession();
         });
     }
 
@@ -116,39 +117,39 @@ export class World {
      * Checks if the character wants to throw a core projectile (using SPACE).
      */
     checkThrowObjects() {
-        if (this.keyboard.SPACE) {
-            let currentTime = new Date().getTime();
-            if (currentTime - this.lastThrowTime < 500) return;
-
-            if (
-                this.character &&
-                typeof this.character.throwCrystal === "function"
-            ) {
-                let success = this.character.throwCrystal();
-                if (success) {
-                    this.lastThrowTime = currentTime;
-                    setTimeout(() => {
-                        let direction = this.character.otherDirection ? -1 : 1;
-
-                        let projectileX =
-                            direction === 1
-                                ? this.character.x + this.character.width + 20
-                                : this.character.x - 70;
-                        let projectileY = this.character.y + 60;
-
-                        let throwable = new CrystalProjectile(
-                            projectileX,
-                            projectileY,
-                            this,
-                            direction,
-                            true,
-                        );
-
-                        this.throwableObjects.push(throwable);
-                    }, 250);
-                }
+        if (!this.keyboard.SPACE) return;
+        let currentTime = new Date().getTime();
+        if (currentTime - this.lastThrowTime < 500) return;
+        if (
+            this.character &&
+            typeof this.character.throwCrystal === "function"
+        ) {
+            let success = this.character.throwCrystal();
+            if (success) {
+                this.lastThrowTime = currentTime;
+                setTimeout(() => this.spawnCrystalProjectile(), 250);
             }
         }
+    }
+
+    /**
+     * Spawns a crystal projectile in the world based on character direction.
+     */
+    spawnCrystalProjectile() {
+        let direction = this.character.otherDirection ? -1 : 1;
+        let projectileX =
+            direction === 1
+                ? this.character.x + this.character.width + 20
+                : this.character.x - 70;
+        let projectileY = this.character.y + 60;
+        let throwable = new CrystalProjectile(
+            projectileX,
+            projectileY,
+            this,
+            direction,
+            true,
+        );
+        this.throwableObjects.push(throwable);
     }
 
     /**
@@ -156,7 +157,6 @@ export class World {
      */
     checkCoinCollisions() {
         if (!this.level.coins) return;
-
         this.level.coins.forEach((coin, index) => {
             if (this.character.isColliding(coin)) {
                 this.character.coins = (this.character.coins || 0) + 1;
@@ -172,14 +172,11 @@ export class World {
     draw() {
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.updateCameraPosition();
-
         this.ctx.translate(this.camera_x, 0);
         this.drawWorldEntities();
         this.ctx.translate(-this.camera_x, 0);
-
         this.drawUserInterface();
         this.drawStartScreenIfNeeded();
-
         requestAnimationFrame(() => this.draw());
     }
 
@@ -254,28 +251,29 @@ export class World {
      */
     drawUserInterface() {
         if (!this.gameStarted) return;
-
         this.statusBar.setPercentage(this.character.energy);
         this.statusBar.draw(this.ctx);
-
         this.coreStatusBar.setPercentage(this.character.crystals);
         this.coreStatusBar.draw(this.ctx);
-
         this.coinStatusBar.setPercentage(this.character.coins || 0);
         this.coinStatusBar.draw(this.ctx);
+        this.drawBossStatusBarIfNeeded();
+    }
 
+    /**
+     * Draws the boss status bar if unlocked.
+     */
+    drawBossStatusBarIfNeeded() {
         let boss = this.enemies.find((e) => e instanceof Ghost);
-        if (boss) {
-            if (this.character.x > 3840) {
-                this.bossBarUnlocked = true;
-            }
-
-            if (this.bossBarUnlocked) {
-                this.bossStatusBar.x =
-                    this.canvas.width / 2 - this.bossStatusBar.width / 2;
-                this.bossStatusBar.setPercentage(boss.energy);
-                this.bossStatusBar.draw(this.ctx);
-            }
+        if (!boss) return;
+        if (this.character.x > 3840) {
+            this.bossBarUnlocked = true;
+        }
+        if (this.bossBarUnlocked) {
+            this.bossStatusBar.x =
+                this.canvas.width / 2 - this.bossStatusBar.width / 2;
+            this.bossStatusBar.setPercentage(boss.energy);
+            this.bossStatusBar.draw(this.ctx);
         }
     }
 
@@ -295,20 +293,19 @@ export class World {
         let boss = this.level.enemies.find((e) => e instanceof Ghost);
         if (boss && boss.energy <= 0) {
             let winScreen = document.getElementById("win-screen");
-            if (winScreen) {
-                winScreen.style.display = "flex";
-            }
+            if (winScreen) winScreen.style.display = "flex";
             this.audioHub.stopAll();
             this.audioHub.playWin();
         }
     }
 
+    /**
+     * Checks if the character has lost all energy.
+     */
     checkGameOver() {
         if (this.character && this.character.energy <= 0) {
             let gameOverScreen = document.getElementById("game-over-screen");
-            if (gameOverScreen) {
-                gameOverScreen.style.display = "flex";
-            }
+            if (gameOverScreen) gameOverScreen.style.display = "flex";
             this.audioHub.backgroundMusic.pause();
             this.audioHub.playGameOver();
         }
@@ -318,24 +315,34 @@ export class World {
      * Resets the game state seamlessly without showing the start screen.
      */
     resetGame() {
+        this.hideEndScreens();
+        this.audioHub.stopAll();
+        this.resetCharacterState();
+        this.level = level1;
+        this.initLevelEntities();
+        this.initGameSystems();
+        this.gameStarted = true;
+    }
+
+    /**
+     * Hides win and game over screens.
+     */
+    hideEndScreens() {
         let gameOverScreen = document.getElementById("game-over-screen");
         let winScreen = document.getElementById("win-screen");
         if (gameOverScreen) gameOverScreen.style.display = "none";
         if (winScreen) winScreen.style.display = "none";
+    }
 
-        this.audioHub.stopAll();
-
+    /**
+     * Resets character stats and world flags.
+     */
+    resetCharacterState() {
         this.character.energy = 100;
         this.character.x = 100;
         this.character.y = 220;
         this.character.coins = 0;
         this.character.crystals = 0;
         this.bossBarUnlocked = false;
-
-        this.level = level1;
-        this.initLevelEntities();
-        this.initGameSystems();
-
-        this.gameStarted = true;
     }
 }

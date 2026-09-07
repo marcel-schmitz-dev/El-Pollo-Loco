@@ -49,21 +49,9 @@ export class Keyboard {
      * @param {string} property - Property to modify.
      */
     addTouchEvents(btn, property) {
-        btn.addEventListener(
-            "touchstart",
-            (e) => this.activateKey(e, property),
-            { passive: false },
-        );
-        btn.addEventListener(
-            "touchend",
-            (e) => this.deactivateKey(e, property),
-            { passive: false },
-        );
-        btn.addEventListener(
-            "touchcancel",
-            (e) => this.deactivateKey(e, property),
-            { passive: false },
-        );
+        btn.addEventListener("touchstart", (e) => this.activateKey(e, property), { passive: false });
+        btn.addEventListener("touchend", (e) => this.deactivateKey(e, property), { passive: false });
+        btn.addEventListener("touchcancel", (e) => this.deactivateKey(e, property), { passive: false });
     }
 
     /**
@@ -74,9 +62,7 @@ export class Keyboard {
     addMouseEvents(btn, property) {
         btn.addEventListener("mousedown", (e) => this.activateKey(e, property));
         btn.addEventListener("mouseup", (e) => this.deactivateKey(e, property));
-        btn.addEventListener("mouseleave", (e) =>
-            this.deactivateKey(e, property),
-        );
+        btn.addEventListener("mouseleave", (e) => this.deactivateKey(e, property));
     }
 
     /**
@@ -106,40 +92,94 @@ export class Keyboard {
      * @param {Function} onStartCallback
      */
     initMenuListeners(canvas, startScreen, onStartCallback) {
+        this.initMouseMoveListener(canvas, startScreen);
+        this.initClickListeners(canvas, startScreen, onStartCallback);
+        this.initTouchClickListener(canvas, startScreen, onStartCallback);
+    }
+
+    /**
+     * Initializes mouse move listener for hover effects.
+     * @param {HTMLCanvasElement} canvas
+     * @param {StartScreen} startScreen
+     */
+    initMouseMoveListener(canvas, startScreen) {
         canvas.addEventListener("mousemove", (event) => {
-            const rect = canvas.getBoundingClientRect();
-            let x = event.clientX - rect.left;
-            let y = event.clientY - rect.top;
-            this.mousePos = { x, y };
-            if (startScreen) startScreen.handleMouseMove(x, y);
+            const pos = this.calculateCanvasPos(canvas, event);
+            this.mousePos = pos;
+            if (startScreen) startScreen.handleMouseMove(pos.x, pos.y);
         });
+    }
 
-        const handleMenuClick = (event, isTouch = false) => {
-            const rect = canvas.getBoundingClientRect();
-            let clientX = isTouch ? event.touches[0].clientX : event.clientX;
-            let clientY = isTouch ? event.touches[0].clientY : event.clientY;
-            
-            let clickX = clientX - rect.left;
-            let clickY = clientY - rect.top;
+    /**
+     * Initializes mouse click listener for menu selection.
+     * @param {HTMLCanvasElement} canvas
+     * @param {StartScreen} startScreen
+     * @param {Function} onStartCallback
+     */
+    initClickListeners(canvas, startScreen, onStartCallback) {
+        canvas.addEventListener("click", (event) => {
+            const pos = this.calculateCanvasPos(canvas, event);
+            this.processMenuAction(startScreen, pos.x, pos.y, onStartCallback);
+        });
+    }
 
-            if (isTouch) {
-                clickX *= canvas.width / rect.width;
-                clickY *= canvas.height / rect.height;
-            }
-
-            let action = startScreen.handleClick(clickX, clickY);
-            if (action === "start") {
-                onStartCallback();
-            }
-            if (action === "exit") {
-                window.location.reload();
-            }
-        };
-
-        canvas.addEventListener("click", (e) => handleMenuClick(e, false));
-        canvas.addEventListener("touchstart", (e) => {
-            e.preventDefault();
-            handleMenuClick(e, true);
+    /**
+     * Initializes touch start listener for mobile menu selection.
+     * @param {HTMLCanvasElement} canvas
+     * @param {StartScreen} startScreen
+     * @param {Function} onStartCallback
+     */
+    initTouchClickListener(canvas, startScreen, onStartCallback) {
+        canvas.addEventListener("touchstart", (event) => {
+            event.preventDefault();
+            const pos = this.calculateTouchPos(canvas, event);
+            this.processMenuAction(startScreen, pos.x, pos.y, onStartCallback);
         }, { passive: false });
+    }
+
+    /**
+     * Calculates standard mouse canvas coordinates.
+     * @param {HTMLCanvasElement} canvas
+     * @param {MouseEvent} event
+     * @returns {Object}
+     */
+    calculateCanvasPos(canvas, event) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: event.clientX - rect.left,
+            y: event.clientY - rect.top
+        };
+    }
+
+    /**
+     * Calculates scaled touch canvas coordinates.
+     * @param {HTMLCanvasElement} canvas
+     * @param {TouchEvent} event
+     * @returns {Object}
+     */
+    calculateTouchPos(canvas, event) {
+        const rect = canvas.getBoundingClientRect();
+        const touch = event.touches[0];
+        return {
+            x: (touch.clientX - rect.left) * (canvas.width / rect.width),
+            y: (touch.clientY - rect.top) * (canvas.height / rect.height)
+        };
+    }
+
+    /**
+     * Processes menu actions triggered by click or touch.
+     * @param {StartScreen} startScreen
+     * @param {number} x
+     * @param {number} y
+     * @param {Function} onStartCallback
+     */
+    processMenuAction(startScreen, x, y, onStartCallback) {
+        let action = startScreen.handleClick(x, y);
+        if (action === "start") {
+            onStartCallback();
+        }
+        if (action === "exit") {
+            window.location.reload();
+        }
     }
 }

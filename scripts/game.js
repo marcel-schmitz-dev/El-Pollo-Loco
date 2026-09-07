@@ -17,18 +17,24 @@ function changeVolume(val) {
 }
 
 /**
- * Toggles global audio mute state and updates UI button text & active state.
+ * Toggles global audio mute state and updates UI button.
  */
 function toggleMute() {
-    if (window.audioHub) {
-        let muted = window.audioHub.toggleMute();
-        let btn = document.getElementById("mute-btn");
-        if (btn) {
-            btn.innerHTML = muted ? "🔇 Mute" : "🔊 Sound";
-            // Neon-Cyan Hintergrund umschalten
-            btn.classList.toggle("active", muted);
-        }
-    }
+    if (!window.audioHub) return;
+    let muted = window.audioHub.toggleMute();
+    let btn = document.getElementById("mute-btn");
+    updateMuteButtonUI(btn, muted);
+}
+
+/**
+ * Updates the mute button UI text and class.
+ * @param {HTMLElement} btn
+ * @param {boolean} muted
+ */
+function updateMuteButtonUI(btn, muted) {
+    if (!btn) return;
+    btn.innerHTML = muted ? "🔇 Mute" : "🔊 Sound";
+    btn.classList.toggle("active", muted);
 }
 
 /**
@@ -37,14 +43,7 @@ function toggleMute() {
 function init() {
     canvas = document.getElementById("canvas");
     audioHub = new AudioHub();
-
-    // Prüfen, ob der AudioHub durch den LocalStorage stummgeschaltet wurde
-    let btn = document.getElementById("mute-btn");
-    if (btn) {
-        btn.innerHTML = audioHub.isMuted ? "🔇 Mute" : "🔊 Sound";
-        if (audioHub.isMuted) btn.classList.add("active");
-    }
-
+    setupInitialMuteState();
     audioHub.setVolume(0.3);
     window.audioHub = audioHub;
     world = new World(canvas, keyboard);
@@ -52,32 +51,51 @@ function init() {
 }
 
 /**
+ * Sets up the initial mute button appearance.
+ */
+function setupInitialMuteState() {
+    let btn = document.getElementById("mute-btn");
+    if (!btn) return;
+    btn.innerHTML = audioHub.isMuted ? "🔇 Mute" : "🔊 Sound";
+    if (audioHub.isMuted) btn.classList.add("active");
+}
+
+/**
  * Sets up fullscreen toggle event listener and active state.
  */
 function initFullscreen() {
     const fullscreenBtn = document.getElementById("fullscreen-btn");
-    if (fullscreenBtn) {
-        fullscreenBtn.addEventListener("click", () => {
-            if (!document.fullscreenElement) {
-                document.documentElement
-                    .requestFullscreen()
-                    .then(() => {
-                        fullscreenBtn.classList.add("active");
-                    })
-                    .catch((err) =>
-                        console.error("Fullscreen error:", err.message),
-                    );
-            } else if (document.exitFullscreen) {
-                document.exitFullscreen();
-            }
-        });
+    if (!fullscreenBtn) return;
+    fullscreenBtn.addEventListener("click", () =>
+        toggleFullscreen(fullscreenBtn),
+    );
+    document.addEventListener("fullscreenchange", () =>
+        handleFullscreenChange(fullscreenBtn),
+    );
+}
 
-        // Event-Listener, falls der User Vollbild über ESC oder Browser-Shortcuts verlässt
-        document.addEventListener("fullscreenchange", () => {
-            if (!document.fullscreenElement) {
-                fullscreenBtn.classList.remove("active");
-            }
-        });
+/**
+ * Toggles fullscreen mode on or off.
+ * @param {HTMLElement} fullscreenBtn
+ */
+function toggleFullscreen(fullscreenBtn) {
+    if (!document.fullscreenElement) {
+        document.documentElement
+            .requestFullscreen()
+            .then(() => fullscreenBtn.classList.add("active"))
+            .catch((err) => console.error("Fullscreen error:", err.message));
+    } else if (document.exitFullscreen) {
+        document.exitFullscreen();
+    }
+}
+
+/**
+ * Handles fullscreen change events to update button state.
+ * @param {HTMLElement} fullscreenBtn
+ */
+function handleFullscreenChange(fullscreenBtn) {
+    if (!document.fullscreenElement) {
+        fullscreenBtn.classList.remove("active");
     }
 }
 
@@ -95,45 +113,78 @@ window.addEventListener("keyup", (e) => handleKeyUp(e));
  * @param {KeyboardEvent} e - Keyboard event.
  */
 function handleKeyDown(e) {
-    if (["d", "D"].includes(e.key)) keyboard.RIGHT = true;
-    if (["a", "A"].includes(e.key)) keyboard.LEFT = true;
-    if (["s", "S"].includes(e.key)) keyboard.DOWN = true;
-    if (["w", "W"].includes(e.key)) keyboard.UP = true;
-    if (e.key === "Enter") {
-        e.preventDefault();
-        keyboard.ENTER = true;
-    }
-    if (e.code === "Space") {
-        e.preventDefault();
-        keyboard.SPACE = true;
-    }
+    updateMovementKeys(e, true);
+    if (e.key === "Enter") activateEnterKey(e);
+    if (e.code === "Space") activateSpaceKey(e);
     if (["l", "L"].includes(e.key)) handleCharacterThrow();
+}
+
+/**
+ * Updates movement key states based on key input.
+ * @param {KeyboardEvent} e
+ * @param {boolean} isPressed
+ */
+function updateMovementKeys(e, isPressed) {
+    if (["d", "D"].includes(e.key)) keyboard.RIGHT = isPressed;
+    if (["a", "A"].includes(e.key)) keyboard.LEFT = isPressed;
+    if (["s", "S"].includes(e.key)) keyboard.DOWN = isPressed;
+    if (["w", "W"].includes(e.key)) keyboard.UP = isPressed;
+}
+
+/**
+ * Activates the enter key state.
+ * @param {KeyboardEvent} e
+ */
+function activateEnterKey(e) {
+    e.preventDefault();
+    keyboard.ENTER = true;
+}
+
+/**
+ * Activates the space key state.
+ * @param {KeyboardEvent} e
+ */
+function activateSpaceKey(e) {
+    e.preventDefault();
+    keyboard.SPACE = true;
 }
 
 /**
  * Handles character crystal throwing action from keyboard shortcut.
  */
 function handleCharacterThrow() {
-    if (world?.character) {
-        let success = world.character.throwCrystal();
-        if (success) {
-            setTimeout(() => {
-                let direction = world.character.otherDirection ? -1 : 1;
-                let projectileX =
-                    direction === 1
-                        ? world.character.x + world.character.width + 20
-                        : world.character.x - 70;
-                let throwable = new CrystalProjectile(
-                    projectileX,
-                    world.character.y + 60,
-                    world,
-                    direction,
-                    true,
-                );
-                world.throwableObjects.push(throwable);
-            }, 250);
-        }
+    if (!world?.character) return;
+    let success = world.character.throwCrystal();
+    if (success) {
+        setTimeout(() => createAndPushProjectile(), 250);
     }
+}
+
+/**
+ * Creates and pushes a new crystal projectile into the world.
+ */
+function createAndPushProjectile() {
+    let direction = world.character.otherDirection ? -1 : 1;
+    let projectileX = calculateProjectileX(direction);
+    let throwable = new CrystalProjectile(
+        projectileX,
+        world.character.y + 60,
+        world,
+        direction,
+        true,
+    );
+    world.throwableObjects.push(throwable);
+}
+
+/**
+ * Calculates the starting X coordinate for the projectile.
+ * @param {number} direction
+ * @returns {number}
+ */
+function calculateProjectileX(direction) {
+    return direction === 1
+        ? world.character.x + world.character.width + 20
+        : world.character.x - 70;
 }
 
 /**
@@ -141,10 +192,7 @@ function handleCharacterThrow() {
  * @param {KeyboardEvent} e - Keyboard event.
  */
 function handleKeyUp(e) {
-    if (["d", "D"].includes(e.key)) keyboard.RIGHT = false;
-    if (["a", "A"].includes(e.key)) keyboard.LEFT = false;
-    if (["s", "S"].includes(e.key)) keyboard.DOWN = false;
-    if (["w", "W"].includes(e.key)) keyboard.UP = false;
+    updateMovementKeys(e, false);
     if (e.key === "Enter") keyboard.ENTER = false;
     if (e.code === "Space") keyboard.SPACE = false;
 }

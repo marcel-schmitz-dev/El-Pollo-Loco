@@ -1,28 +1,62 @@
 #rotate-device-warning {
     display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: #0c0c0c;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    min-width: 100vw;
+    min-height: 100vh;
+    background:
+        linear-gradient(rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.95)),
+        url("./assets/img/background/background_lvl1.webp") no-repeat center
+            center;
+    background-size: cover;
     color: #fff;
-    z-index: 9999;
+    z-index: 99999 !important;
     justify-content: center;
     align-items: center;
     text-align: center;
     padding: 20px;
+    box-sizing: border-box;
     font-family: "Press Start 2P", monospace;
-    font-size: 1.2rem;
 }
 
-@media screen and (orientation: portrait) {
+#rotate-device-warning .warning-content {
+    background: linear-gradient(135deg, #0b0f19, #1a0b2e);
+    padding: 30px;
+    border: 3px solid transparent;
+    border-image: linear-gradient(135deg, #00f0ff, #ff00ff) 1;
+    box-shadow: 0 0 25px rgba(0, 240, 255, 0.5);
+    max-width: 90%;
+    box-sizing: border-box;
+}
+
+#rotate-device-warning h2 {
+    font-size: 1.1rem;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, #00f0ff, #ff00ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    color: transparent;
+    line-height: 1.5;
+}
+
+#rotate-device-warning p {
+    font-size: 0.8rem;
+    color: #ffffff;
+    line-height: 1.6;
+    margin: 0;
+    font-family: sans-serif;
+}
+
+@media screen and (pointer: coarse) and (orientation: portrait) {
     #rotate-device-warning {
         display: flex;
     }
 }
 
-/* GRUNDSÄTZLICH AUF DESKTOP AUSBLENDEN */
 #mobile-controls {
     display: none !important;
 }
@@ -57,8 +91,8 @@
     transform: translateY(1px);
 }
 
-/* NUR BEI MOBILE / TABLET ODER TOUCH EINBLENDEN */
-@media screen and (max-width: 1024px) {
+/* --- Touch Controls only on actual touch devices (pointer: coarse) --- */
+@media screen and (pointer: coarse) {
     #mobile-controls {
         display: flex !important;
         justify-content: space-between;
@@ -176,7 +210,7 @@
     box-shadow: 0 0 12px #ff00ff;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
     #sound-controls {
         display: none !important;
     }
@@ -197,4 +231,15 @@
 #mute-btn.active:hover {
     border-color: #ff00ff;
     box-shadow: 0 0 16px rgba(255, 0, 255, 0.8);
+}
+
+#next-level-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    border-color: #555;
+    background: #1a1a2e;
+    color: #888;
+    -webkit-text-fill-color: #888;
+    box-shadow: none;
+    transform: none !important;
 }

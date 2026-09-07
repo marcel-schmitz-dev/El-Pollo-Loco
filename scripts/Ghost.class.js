@@ -29,13 +29,20 @@ export class Ghost extends MovableObject {
      */
     constructor() {
         super();
+        this.loadBossImages();
+        this.x = 4800;
+        this.y = 180;
+        this.animate();
+    }
+
+    /**
+     * Loads all required boss animation and static images.
+     */
+    loadBossImages() {
         this.loadImages(this.IMAGES_WALKING);
         this.loadImages(this.IMAGES_ATTACK);
         this.loadImages(this.IMAGES_DEAD);
         this.loadImage("./assets/img/monster/ghost_boss.png");
-        this.x = 4800;
-        this.y = 180;
-        this.animate();
     }
 
     /**
@@ -54,26 +61,40 @@ export class Ghost extends MovableObject {
      */
     runAnimationTick() {
         if (!this.world || !this.world.gameStarted || this.isDead) return;
-        if (this.world.character && this.world.character.x > 2560)
-            this.isActivated = true;
+        this.checkBossActivation();
 
         if (!this.isHurt) {
             if (this.energy <= 4) {
                 this.playAnimation(this.IMAGES_WALKING);
             } else {
                 this.playAnimation(this.IMAGES_ATTACK);
-                let currentIndex =
-                    this.currentImage % this.IMAGES_ATTACK.length;
-                if (
-                    currentIndex === 2 &&
-                    this.lastImageIndex !== 2 &&
-                    this.isActivated
-                ) {
-                    this.throwCrystal();
-                }
-                this.lastImageIndex = currentIndex;
+                this.handleBossAttackTiming();
             }
         }
+    }
+
+    /**
+     * Checks if the character has reached the activation threshold.
+     */
+    checkBossActivation() {
+        if (this.world.character && this.world.character.x > 2560) {
+            this.isActivated = true;
+        }
+    }
+
+    /**
+     * Handles attack timing and projectile throwing during attack animation frames.
+     */
+    handleBossAttackTiming() {
+        let currentIndex = this.currentImage % this.IMAGES_ATTACK.length;
+        if (
+            currentIndex === 2 &&
+            this.lastImageIndex !== 2 &&
+            this.isActivated
+        ) {
+            this.throwCrystal();
+        }
+        this.lastImageIndex = currentIndex;
     }
 
     /**
@@ -88,13 +109,20 @@ export class Ghost extends MovableObject {
         )
             return;
         if (this.isActivated && this.energy <= 4 && this.world.character) {
-            if (this.world.character.x < this.x) {
-                this.x -= this.speed;
-                this.otherDirection = false;
-            } else {
-                this.x += this.speed;
-                this.otherDirection = true;
-            }
+            this.updateBossPosition();
+        }
+    }
+
+    /**
+     * Updates boss coordinates and direction based on character position.
+     */
+    updateBossPosition() {
+        if (this.world.character.x < this.x) {
+            this.x -= this.speed;
+            this.otherDirection = false;
+        } else {
+            this.x += this.speed;
+            this.otherDirection = true;
         }
     }
 
@@ -157,10 +185,19 @@ export class Ghost extends MovableObject {
                 currentFrame++;
             } else {
                 clearInterval(deathInterval);
-                let index = this.world?.level?.enemies?.indexOf(this);
-                if (index > -1) this.world.level.enemies.splice(index, 1);
+                this.removeBossFromLevel();
             }
         }, 150);
+    }
+
+    /**
+     * Removes the boss from the level enemies array.
+     */
+    removeBossFromLevel() {
+        let index = this.world?.level?.enemies?.indexOf(this);
+        if (index > -1) {
+            this.world.level.enemies.splice(index, 1);
+        }
     }
 
     /**

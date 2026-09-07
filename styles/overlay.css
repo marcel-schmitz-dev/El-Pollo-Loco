@@ -50,3 +50,23 @@
     color: #0b0f19;
     box-shadow: 0 0 20px #00f0ff;
 }
+
+/* --- Responsive Layout for Smaller Viewports / Mobile --- */
+@media screen and (max-width: 900px) {
+    .overlay-content {
+        padding: 20px;
+        width: 85%;
+        max-width: 400px;
+    }
+
+    .overlay-content h1 {
+        font-size: 2rem;
+        margin-bottom: 20px;
+    }
+
+    .overlay-content button {
+        width: 100%;
+        font-size: 1rem;
+        padding: 10px;
+    }
+}

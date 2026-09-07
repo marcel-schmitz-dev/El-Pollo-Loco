@@ -29,19 +29,6 @@ body {
     align-items: center;
 }
 
-@media screen and (max-width: 1024px), (pointer: coarse) {
-    .game-container {
-        width: 100%;
-        height: auto;
-        max-height: 82vh; /* Lässt oben und unten genug Luft für UI und Touch-Buttons */
-        margin-top: -20px; /* Zieht das Spiel ein Stück nach oben */
-    }
-
-    h1 {
-        display: none;
-    }
-}
-
 h1 {
     font-family: "Press Start 2P", monospace;
     background: linear-gradient(135deg, #00f0ff, #ff00ff);
@@ -82,13 +69,6 @@ canvas {
     z-index: 10;
 }
 
-@media screen and (max-width: 1024px) {
-    .game-footer {
-        font-size: 8px;
-        padding-right: 50px;
-    }
-}
-
 .game-footer a {
     color: #00f0ff;
     text-decoration: underline;
@@ -104,4 +84,29 @@ canvas {
     text-decoration-color: #ff00ff;
     text-shadow: 0 0 10px rgba(255, 0, 255, 0.8);
     transform: translateY(-1px);
+}
+
+/* --- Responsive: Desktop Viewports (Only size adjustments, no mobile controls triggered) --- */
+@media screen and (max-width: 900px) {
+    .game-container {
+        width: 100%;
+        height: auto;
+        max-height: 82vh;
+        margin-top: -20px;
+    }
+
+    h1 {
+        display: none;
+    }
+
+    footer.game-footer {
+        display: none !important;
+    }
+}
+
+/* --- Responsive: Pure Mobile / Touch Devices --- */
+@media screen and (pointer: coarse) {
+    footer.game-footer {
+        display: none !important;
+    }
 }

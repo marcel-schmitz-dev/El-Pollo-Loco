@@ -8,21 +8,59 @@ export class StartScreenRenderer {
      */
     static drawBackgroundAndPanel(ctx, width, height, bgImage) {
         this.drawBackgroundOverlay(ctx, width, height);
+        const panel = this.calculatePanelDimensions(width, height);
+        this.renderClippedPanel(ctx, bgImage, panel);
+        this.drawPanelBorder(
+            ctx,
+            panel.panelX,
+            panel.panelY,
+            panel.panelWidth,
+            panel.panelHeight,
+        );
+    }
 
+    /**
+     * Calculates dimensions and position for the central panel.
+     * @param {number} width
+     * @param {number} height
+     * @returns {Object}
+     */
+    static calculatePanelDimensions(width, height) {
         const panelWidth = 600;
         const panelHeight = 400;
-        const panelX = width / 2 - panelWidth / 2;
-        const panelY = height / 2 - panelHeight / 2;
+        return {
+            panelWidth,
+            panelHeight,
+            panelX: width / 2 - panelWidth / 2,
+            panelY: height / 2 - panelHeight / 2,
+        };
+    }
 
+    /**
+     * Renders the panel with a clipping mask.
+     * @param {CanvasRenderingContext2D} ctx
+     * @param {HTMLImageElement} bgImage
+     * @param {Object} panel
+     */
+    static renderClippedPanel(ctx, bgImage, panel) {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(panelX, panelY, panelWidth, panelHeight);
+        ctx.rect(
+            panel.panelX,
+            panel.panelY,
+            panel.panelWidth,
+            panel.panelHeight,
+        );
         ctx.clip();
-
-        this.drawImagePanel(ctx, bgImage, panelX, panelY, panelWidth, panelHeight);
+        this.drawImagePanel(
+            ctx,
+            bgImage,
+            panel.panelX,
+            panel.panelY,
+            panel.panelWidth,
+            panel.panelHeight,
+        );
         ctx.restore();
-
-        this.drawPanelBorder(ctx, panelX, panelY, panelWidth, panelHeight);
     }
 
     /**
@@ -45,14 +83,27 @@ export class StartScreenRenderer {
      * @param {number} panelWidth
      * @param {number} panelHeight
      */
-    static drawImagePanel(ctx, bgImage, panelX, panelY, panelWidth, panelHeight) {
+    static drawImagePanel(
+        ctx,
+        bgImage,
+        panelX,
+        panelY,
+        panelWidth,
+        panelHeight,
+    ) {
         if (bgImage.complete && bgImage.naturalWidth !== 0) {
-            this.drawCompleteImagePanel(ctx, bgImage, panelX, panelY, panelWidth, panelHeight);
+            this.drawCompleteImagePanel(
+                ctx,
+                bgImage,
+                panelX,
+                panelY,
+                panelWidth,
+                panelHeight,
+            );
         } else {
             ctx.fillStyle = "#1a0033";
             ctx.fillRect(panelX, panelY, panelWidth, panelHeight);
         }
-
         ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
         ctx.fillRect(panelX, panelY, panelWidth, panelHeight);
     }
@@ -66,12 +117,68 @@ export class StartScreenRenderer {
      * @param {number} panelWidth
      * @param {number} panelHeight
      */
-    static drawCompleteImagePanel(ctx, bgImage, panelX, panelY, panelWidth, panelHeight) {
+    static drawCompleteImagePanel(
+        ctx,
+        bgImage,
+        panelX,
+        panelY,
+        panelWidth,
+        panelHeight,
+    ) {
+        const metrics = this.getImageMetrics(bgImage, panelWidth, panelHeight);
+        const params = this.calculateImageDrawParams(
+            panelX,
+            panelY,
+            panelWidth,
+            panelHeight,
+            metrics.imgRatio,
+            metrics.panelRatio,
+        );
+        ctx.drawImage(
+            bgImage,
+            params.offsetX,
+            params.offsetY,
+            params.drawWidth,
+            params.drawHeight,
+        );
+    }
+
+    /**
+     * Extracts image metrics and aspect ratios.
+     * @param {HTMLImageElement} bgImage
+     * @param {number} panelWidth
+     * @param {number} panelHeight
+     * @returns {Object}
+     */
+    static getImageMetrics(bgImage, panelWidth, panelHeight) {
         const imgWidth = bgImage.naturalWidth;
         const imgHeight = bgImage.naturalHeight;
-        const imgRatio = imgWidth / imgHeight;
-        const panelRatio = panelWidth / panelHeight;
+        return {
+            imgWidth,
+            imgHeight,
+            imgRatio: imgWidth / imgHeight,
+            panelRatio: panelWidth / panelHeight,
+        };
+    }
 
+    /**
+     * Calculates scaling parameters and offsets for the image.
+     * @param {number} panelX
+     * @param {number} panelY
+     * @param {number} panelWidth
+     * @param {number} panelHeight
+     * @param {number} imgRatio
+     * @param {number} panelRatio
+     * @returns {Object}
+     */
+    static calculateImageDrawParams(
+        panelX,
+        panelY,
+        panelWidth,
+        panelHeight,
+        imgRatio,
+        panelRatio,
+    ) {
         let drawWidth = panelWidth;
         let drawHeight = panelHeight;
         let offsetX = panelX;
@@ -84,8 +191,7 @@ export class StartScreenRenderer {
             drawHeight = panelWidth / imgRatio;
             offsetY = panelY - (drawHeight - panelHeight) / 2;
         }
-
-        ctx.drawImage(bgImage, offsetX, offsetY, drawWidth, drawHeight);
+        return { drawWidth, drawHeight, offsetX, offsetY };
     }
 
     /**
